@@ -8,6 +8,7 @@ import '../models/review_model.dart';
 import '../services/database_service.dart';
 import '../services/auth_service.dart';
 import '../utils/app_theme.dart';
+import '../widgets/spot_image.dart';
 
 class SpotDetailScreen extends StatefulWidget {
   final String spotId;
@@ -151,7 +152,7 @@ class _SpotDetailScreenState extends State<SpotDetailScreen> {
             ],
             flexibleSpace: FlexibleSpaceBar(
               background: _SpotImageCarousel(
-                  images: spot.imageUrls, onPageChanged: (i) => _imgIdx = i),
+                  images: spot.allImages, onPageChanged: (i) => _imgIdx = i),
             ),
           ),
 
@@ -345,13 +346,12 @@ class _SpotImageCarouselState extends State<_SpotImageCarousel> {
           widget.onPageChanged(i);
         },
         itemCount: widget.images.length,
-        itemBuilder: (_, i) => Image.network(
-          widget.images[i],
+        itemBuilder: (_, i) => SpotImage(
+          imagePath: widget.images[i],
           fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => Container(
-              color: AppColors.surfaceAlt,
-              child: const Center(
-                  child: Text('☕', style: TextStyle(fontSize: 50)))),
+          height: double.infinity,
+          width: double.infinity,
+          fallbackEmoji: '☕',
         ),
       ),
       if (widget.images.length > 1)

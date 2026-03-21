@@ -38,6 +38,7 @@ class DatabaseService {
         isGuest INTEGER NOT NULL DEFAULT 1,
         isAdmin INTEGER NOT NULL DEFAULT 0,
         avatarColor TEXT DEFAULT '#2563EB',
+        avatarImagePath TEXT,
         createdAt TEXT NOT NULL,
         lastSeen TEXT NOT NULL
       )
@@ -58,6 +59,7 @@ class DatabaseService {
         openHours TEXT,
         priceRange TEXT DEFAULT 'free',
         imageUrls TEXT DEFAULT '[]',
+        localImagePaths TEXT DEFAULT '[]',
         tags TEXT DEFAULT '[]',
         avgRating REAL DEFAULT 0.0,
         reviewCount INTEGER DEFAULT 0,

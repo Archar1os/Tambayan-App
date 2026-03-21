@@ -5,6 +5,7 @@ import '../models/spot_model.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../utils/app_theme.dart';
+import 'spot_image.dart';
 
 class SpotCard extends StatefulWidget {
   final SpotModel spot;
@@ -71,31 +72,12 @@ class _SpotCardState extends State<SpotCard> {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    Image.network(
-                      spot.thumbnail,
+                    SpotImage(
+                      imagePath: spot.thumbnail,
                       fit: BoxFit.cover,
-                      loadingBuilder: (_, child, progress) {
-                        if (progress == null) return child;
-                        return Container(
-                          color: AppColors.shimmerBase,
-                          child: const Center(
-                            child: SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.primary),
-                            ),
-                          ),
-                        );
-                      },
-                      errorBuilder: (_, __, ___) => Container(
-                        color: AppColors.surfaceAlt,
-                        child: const Center(
-                          child: Text('☕',
-                              style: TextStyle(fontSize: 32)),
-                        ),
-                      ),
+                      width: 100,
+                      height: 100,
+                      fallbackEmoji: spot.categoryEmoji,
                     ),
                     // Bookmark overlay on thumbnail
                     Positioned(

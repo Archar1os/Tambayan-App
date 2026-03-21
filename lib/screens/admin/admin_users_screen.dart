@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../services/database_service.dart';
 import '../../models/user_model.dart';
 import '../../utils/app_theme.dart';
+import '../../widgets/user_avatar.dart';
 
 
 class AdminUsersScreen extends StatefulWidget {
@@ -99,15 +100,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14, vertical: 6),
-                          leading: CircleAvatar(
-                            backgroundColor: _hexToColor(user.avatarColor),
-                            child: Text(
-                              user.initials,
-                              style: GoogleFonts.poppins(
-                                  fontSize: 14, fontWeight: FontWeight.w700,
-                                  color: Colors.white),
-                            ),
-                          ),
+                          leading: UserAvatar(user: user, radius: 22, fontSize: 14),
                           title: Text(user.displayName,
                               style: GoogleFonts.poppins(
                                   fontSize: 14, fontWeight: FontWeight.w600,

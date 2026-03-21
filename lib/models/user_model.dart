@@ -7,6 +7,7 @@ class UserModel {
   bool isGuest;
   bool isAdmin;
   String avatarColor;
+  String? avatarImagePath; // local file path from image_picker
   final DateTime createdAt;
   DateTime lastSeen;
 
@@ -18,6 +19,7 @@ class UserModel {
     this.isGuest = true,
     this.isAdmin = false,
     this.avatarColor = '#2563EB',
+    this.avatarImagePath,
     required this.createdAt,
     required this.lastSeen,
   });
@@ -31,6 +33,7 @@ class UserModel {
       isGuest: (map['isGuest'] as int) == 1,
       isAdmin: (map['isAdmin'] as int) == 1,
       avatarColor: map['avatarColor'] as String? ?? '#2563EB',
+      avatarImagePath: map['avatarImagePath'] as String?,
       createdAt: DateTime.parse(map['createdAt'] as String),
       lastSeen: DateTime.parse(map['lastSeen'] as String),
     );
@@ -45,6 +48,7 @@ class UserModel {
       'isGuest': isGuest ? 1 : 0,
       'isAdmin': isAdmin ? 1 : 0,
       'avatarColor': avatarColor,
+      'avatarImagePath': avatarImagePath,
       'createdAt': createdAt.toIso8601String(),
       'lastSeen': lastSeen.toIso8601String(),
     };
@@ -64,6 +68,8 @@ class UserModel {
     bool? isGuest,
     bool? isAdmin,
     String? avatarColor,
+    String? avatarImagePath,
+    bool clearAvatarImage = false,
   }) {
     return UserModel(
       id: id,
@@ -73,6 +79,7 @@ class UserModel {
       isGuest: isGuest ?? this.isGuest,
       isAdmin: isAdmin ?? this.isAdmin,
       avatarColor: avatarColor ?? this.avatarColor,
+      avatarImagePath: clearAvatarImage ? null : (avatarImagePath ?? this.avatarImagePath),
       createdAt: createdAt,
       lastSeen: DateTime.now(),
     );

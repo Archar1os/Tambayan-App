@@ -14,6 +14,7 @@ class SpotModel {
   String? openHours;
   String priceRange;
   List<String> imageUrls;
+  List<String> localImagePaths; // locally picked images
   List<String> tags;
   double avgRating;
   int reviewCount;
@@ -36,6 +37,7 @@ class SpotModel {
     this.openHours,
     this.priceRange = 'free',
     this.imageUrls = const [],
+    this.localImagePaths = const [],
     this.tags = const [],
     this.avgRating = 0.0,
     this.reviewCount = 0,
@@ -69,6 +71,7 @@ class SpotModel {
       openHours: map['openHours'] as String?,
       priceRange: map['priceRange'] as String? ?? 'free',
       imageUrls: parseList(map['imageUrls']),
+      localImagePaths: parseList(map['localImagePaths']),
       tags: parseList(map['tags']),
       avgRating: (map['avgRating'] as num?)?.toDouble() ?? 0.0,
       reviewCount: map['reviewCount'] as int? ?? 0,
@@ -94,6 +97,7 @@ class SpotModel {
       'openHours': openHours,
       'priceRange': priceRange,
       'imageUrls': jsonEncode(imageUrls),
+      'localImagePaths': jsonEncode(localImagePaths),
       'tags': jsonEncode(tags),
       'avgRating': avgRating,
       'reviewCount': reviewCount,
@@ -105,9 +109,20 @@ class SpotModel {
     };
   }
 
-  String get thumbnail => imageUrls.isNotEmpty
-      ? imageUrls.first
-      : 'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?w=800';
+  /// Returns the best available thumbnail — local path first, then URL, then placeholder
+  String get thumbnail {
+    if (localImagePaths.isNotEmpty) return localImagePaths.first;
+    if (imageUrls.isNotEmpty) return imageUrls.first;
+    return '';
+  }
+
+  bool get hasLocalImages => localImagePaths.isNotEmpty;
+
+  /// All displayable images: local paths first, then URLs
+  List<String> get allImages {
+    final all = [...localImagePaths, ...imageUrls];
+    return all.isEmpty ? [] : all;
+  }
 
   String get categoryEmoji {
     switch (category) {

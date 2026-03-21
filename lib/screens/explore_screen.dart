@@ -1,4 +1,5 @@
 // lib/screens/explore_screen.dart
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:shimmer/shimmer.dart';
@@ -7,8 +8,12 @@ import '../services/auth_service.dart';
 import '../models/spot_model.dart';
 import '../utils/app_theme.dart';
 import '../widgets/spot_card.dart';
+import '../widgets/user_avatar.dart';
+import '../widgets/spot_image.dart';
 import 'spot_detail_screen.dart';
 import 'add_spot_screen.dart';
+import 'all_spots_screen.dart';
+import 'profile_screen.dart';
 
 class ExploreScreen extends StatefulWidget {
   const ExploreScreen({super.key});
@@ -36,7 +41,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   Future<void> _loadSpots() async {
     setState(() => _loading = true);
-    await Future.delayed(const Duration(milliseconds: 400));
     final spots = await _db.getApprovedSpots();
     if (mounted) {
       final sorted = List<SpotModel>.from(spots)
@@ -70,12 +74,35 @@ class _ExploreScreenState extends State<ExploreScreen> {
         MaterialPageRoute(builder: (_) => const AddSpotScreen()),
       ).then((_) => _loadSpots());
 
+  void _seeAll({String? category}) => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => AllSpotsScreen(
+            title: category != null ? '${_catEmoji(category)} ${_catLabel(category)}' : 'All Study Spots',
+            initialCategory: category,
+          ),
+        ),
+      ).then((_) => _loadSpots());
+
   String _greeting() {
     final h = DateTime.now().hour;
-    if (h < 12) return 'Good morning,';
-    if (h < 17) return 'Good afternoon,';
-    return 'Good evening,';
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
   }
+
+  String _catEmoji(String cat) {
+    switch (cat) {
+      case 'café': return '☕';
+      case 'library': return '📚';
+      case 'coworking': return '💼';
+      case 'diner': return '🍽️';
+      case 'park': return '🌳';
+      default: return '📍';
+    }
+  }
+
+  String _catLabel(String cat) => cat[0].toUpperCase() + cat.substring(1);
 
   @override
   void dispose() {
@@ -86,6 +113,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final user = _auth.currentUser;
+    final topPad = MediaQuery.of(context).padding.top;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: RefreshIndicator(
@@ -93,174 +122,272 @@ class _ExploreScreenState extends State<ExploreScreen> {
         color: AppColors.primary,
         child: CustomScrollView(
           slivers: [
-            // ── Blue header bar (matches milestone screenshots exactly) ──────
-            SliverAppBar(
-              pinned: false,
-              floating: true,
-              snap: true,
-              backgroundColor: AppColors.primary,
-              expandedHeight: 148,
-              flexibleSpace: FlexibleSpaceBar(
-                background: Container(
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF1D4ED8), Color(0xFF2563EB)],
-                    ),
+
+            // ── Beautiful redesigned header ───────────────────────────────
+            SliverToBoxAdapter(
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      Color(0xFF1E3A8A),
+                      Color(0xFF1D4ED8),
+                      Color(0xFF2563EB),
+                    ],
                   ),
-                  child: SafeArea(
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 10, 12, 0),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                ),
+                child: Column(
+                  children: [
+                    SizedBox(height: topPad + 16),
+
+                    // Top row: avatar + greeting + notification
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
                         children: [
-                          // Top row: avatar + name + icons
-                          Row(
-                            children: [
-                              Container(
-                                width: 36,
-                                height: 36,
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.22),
-                                  shape: BoxShape.circle,
-                                ),
-                                child: Center(
-                                  child: Text(
-                                    user?.initials ?? 'G',
-                                    style: GoogleFonts.poppins(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: Colors.white),
+                          // Avatar — tappable, goes to profile
+                          GestureDetector(
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => const ProfileScreen(),
+                              ),
+                            ).then((_) => setState(() {})),
+                            child: user != null
+                                ? UserAvatar(
+                                    user: user,
+                                    radius: 22,
+                                    fontSize: 14,
+                                  )
+                                : CircleAvatar(
+                                    radius: 22,
+                                    backgroundColor:
+                                        Colors.white.withOpacity(0.25),
+                                    child: const Icon(Icons.person,
+                                        color: Colors.white, size: 22),
+                                  ),
+                          ),
+                          const SizedBox(width: 12),
+                          // Greeting text
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '${_greeting()},',
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 12,
+                                    color: Colors.white.withOpacity(0.75),
                                   ),
                                 ),
-                              ),
-                              const SizedBox(width: 10),
-                              Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(_greeting(),
-                                      style: GoogleFonts.poppins(
-                                          fontSize: 10.5,
-                                          color: Colors.white70)),
-                                  Text(user?.displayName ?? 'Guest',
-                                      style: GoogleFonts.poppins(
-                                          fontSize: 13.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white)),
-                                ],
-                              ),
-                              const Spacer(),
-                              IconButton(
-                                icon: const Icon(Icons.search,
-                                    color: Colors.white, size: 22),
-                                onPressed: () => _searchCtrl.selection =
-                                    TextSelection.fromPosition(TextPosition(
-                                        offset:
-                                            _searchCtrl.text.length)),
-                                visualDensity: VisualDensity.compact,
-                              ),
-                              IconButton(
-                                icon: const Icon(
-                                    Icons.notifications_none,
+                                Text(
+                                  user?.isGuest == true
+                                      ? user?.displayName ?? 'Explorer'
+                                      : (user?.displayName.split(' ').first ?? 'Student'),
+                                  style: GoogleFonts.poppins(
+                                    fontSize: 17,
+                                    fontWeight: FontWeight.w700,
                                     color: Colors.white,
-                                    size: 22),
-                                onPressed: () {},
-                                visualDensity: VisualDensity.compact,
-                              ),
-                            ],
-                          ),
-                          const SizedBox(height: 10),
-                          // "Explore what is near HAU!" headline
-                          RichText(
-                            text: TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: 'Explore what is near ',
-                                  style: GoogleFonts.poppins(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w700,
-                                      color: Colors.white),
-                                ),
-                                TextSpan(
-                                  text: 'HAU!',
-                                  style: GoogleFonts.poppins(
-                                      fontSize: 19,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.accent),
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ],
+                            ),
+                          ),
+                          // Notification bell
+                          Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.notifications_outlined,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          // Add spot button
+                          GestureDetector(
+                            onTap: _goAdd,
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.15),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: const Icon(
+                                Icons.add_location_alt_outlined,
+                                color: Colors.white,
+                                size: 20,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  ),
-                ),
-              ),
-            ),
 
-            // ── Search bar (white card below blue header) ────────────────────
-            SliverToBoxAdapter(
-              child: Container(
-                color: AppColors.primary,
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.07),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
+                    const SizedBox(height: 20),
+
+                    // "Explore what is near HAU!" headline
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: RichText(
+                          text: TextSpan(
+                            children: [
+                              TextSpan(
+                                text: 'Explore what is\nnear ',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  height: 1.25,
+                                ),
+                              ),
+                              TextSpan(
+                                text: 'HAU!',
+                                style: GoogleFonts.poppins(
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.accent,
+                                  height: 1.25,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
-                  child: TextField(
-                    controller: _searchCtrl,
-                    onChanged: _search,
-                    style: GoogleFonts.poppins(
-                        fontSize: 13.5, color: AppColors.textPrimary),
-                    decoration: InputDecoration(
-                      hintText: 'Search for study spots...',
-                      hintStyle: GoogleFonts.poppins(
-                          color: AppColors.textHint, fontSize: 13.5),
-                      prefixIcon: const Icon(Icons.search,
-                          color: AppColors.textHint, size: 19),
-                      suffixIcon: _searchQuery.isNotEmpty
-                          ? IconButton(
-                              icon: const Icon(Icons.close,
-                                  size: 16, color: AppColors.textHint),
-                              onPressed: () {
-                                _searchCtrl.clear();
-                                _search('');
-                              })
-                          : null,
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 13),
                     ),
-                  ),
+
+                    const SizedBox(height: 18),
+
+                    // Search bar
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black.withOpacity(0.1),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onChanged: _search,
+                          style: GoogleFonts.poppins(
+                              fontSize: 14, color: AppColors.textPrimary),
+                          decoration: InputDecoration(
+                            hintText: 'Search for study spots...',
+                            hintStyle: GoogleFonts.poppins(
+                                color: AppColors.textHint, fontSize: 14),
+                            prefixIcon: const Icon(Icons.search,
+                                color: AppColors.textHint, size: 20),
+                            suffixIcon: _searchQuery.isNotEmpty
+                                ? IconButton(
+                                    icon: const Icon(Icons.close,
+                                        size: 17, color: AppColors.textHint),
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      _search('');
+                                    })
+                                : null,
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                            contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 14),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    // Quick category chips
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      height: 38,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        children: [
+                          _CategoryPill('All', null, Icons.apps),
+                          _CategoryPill('Café', 'café', Icons.coffee_outlined),
+                          _CategoryPill('Library', 'library', Icons.book_outlined),
+                          _CategoryPill('Co-working', 'coworking', Icons.business_center_outlined),
+                          _CategoryPill('Diner', 'diner', Icons.restaurant_outlined),
+                          _CategoryPill('Park', 'park', Icons.park_outlined),
+                        ].map((chip) => Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: GestureDetector(
+                            onTap: () => _seeAll(category: chip.category),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withOpacity(0.18),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                    color: Colors.white.withOpacity(0.3)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(chip.icon,
+                                      color: Colors.white, size: 13),
+                                  const SizedBox(width: 5),
+                                  Text(chip.label,
+                                      style: GoogleFonts.poppins(
+                                          fontSize: 12,
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w500)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        )).toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
                 ),
               ),
             ),
 
-            // ── SEARCH RESULTS ───────────────────────────────────────────────
+            // ── SEARCH RESULTS ─────────────────────────────────────────────
             if (_searching) ...[
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 14, 18, 6),
-                  child: Text(
-                    '${_searchResults.length} result${_searchResults.length != 1 ? "s" : ""} for "$_searchQuery"',
-                    style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: AppColors.textSecondary,
-                        fontWeight: FontWeight.w500),
-                  ),
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 8),
+                  child: Row(children: [
+                    Text(
+                      '${_searchResults.length} result${_searchResults.length != 1 ? "s" : ""} for "$_searchQuery"',
+                      style: GoogleFonts.poppins(
+                          fontSize: 13,
+                          color: AppColors.textSecondary,
+                          fontWeight: FontWeight.w500),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () {
+                        _searchCtrl.clear();
+                        _search('');
+                      },
+                      child: Text('Clear',
+                          style: GoogleFonts.poppins(
+                              fontSize: 13, color: AppColors.primary)),
+                    ),
+                  ]),
                 ),
               ),
               if (_searchResults.isEmpty)
@@ -282,81 +409,99 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 ),
             ]
 
-            // ── NORMAL CONTENT ───────────────────────────────────────────────
+            // ── NORMAL CONTENT ─────────────────────────────────────────────
             else ...[
+
               // Best Destination header
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 10),
-                  child: Row(
-                    children: [
-                      Text('Best Destination',
-                          style: GoogleFonts.poppins(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary)),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: () {},
-                        child: Text('See All',
+                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 12),
+                  child: Row(children: [
+                    Text('Best Destination',
+                        style: GoogleFonts.poppins(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary)),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => _seeAll(),
+                      child: Row(children: [
+                        Text('See All',
                             style: GoogleFonts.poppins(
-                                fontSize: 12.5,
+                                fontSize: 13,
                                 color: AppColors.primary,
-                                fontWeight: FontWeight.w500)),
-                      ),
-                    ],
-                  ),
+                                fontWeight: FontWeight.w600)),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.arrow_forward_ios,
+                            size: 11, color: AppColors.primary),
+                      ]),
+                    ),
+                  ]),
                 ),
               ),
 
-              // Best Destination horizontal scroll row
+              // Best Destination horizontal cards
               SliverToBoxAdapter(
                 child: SizedBox(
-                  height: 108,
+                  height: 190,
                   child: _loading
                       ? _buildBestShimmer()
-                      : ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          itemCount: _bestSpots.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(width: 10),
-                          itemBuilder: (_, i) => _BestDestCard(
-                              spot: _bestSpots[i],
-                              onTap: () => _openSpot(_bestSpots[i].id)),
-                        ),
+                      : _bestSpots.isEmpty
+                          ? const SizedBox.shrink()
+                          : ListView.separated(
+                              scrollDirection: Axis.horizontal,
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              itemCount: _bestSpots.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(width: 12),
+                              itemBuilder: (_, i) => _BestDestCard(
+                                  spot: _bestSpots[i],
+                                  onTap: () => _openSpot(_bestSpots[i].id)),
+                            ),
                 ),
               ),
 
               // Nearby Spots header
               SliverToBoxAdapter(
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 20, 18, 10),
-                  child: Row(
-                    children: [
-                      Text('Nearby Spots',
-                          style: GoogleFonts.poppins(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textPrimary)),
-                      const Spacer(),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 9, vertical: 3),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withOpacity(0.1),
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          '${_nearbySpots.length} spots',
-                          style: GoogleFonts.poppins(
-                              fontSize: 11.5,
-                              color: AppColors.primary,
-                              fontWeight: FontWeight.w600),
-                        ),
+                  padding: const EdgeInsets.fromLTRB(18, 22, 18, 12),
+                  child: Row(children: [
+                    Text('Nearby Spots',
+                        style: GoogleFonts.poppins(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.textPrimary)),
+                    const SizedBox(width: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 9, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: AppColors.primary.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    ],
-                  ),
+                      child: Text(
+                        '${_nearbySpots.length}',
+                        style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => _seeAll(),
+                      child: Row(children: [
+                        Text('See All',
+                            style: GoogleFonts.poppins(
+                                fontSize: 13,
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w600)),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.arrow_forward_ios,
+                            size: 11, color: AppColors.primary),
+                      ]),
+                    ),
+                  ]),
                 ),
               ),
 
@@ -392,28 +537,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
                 ),
 
-              // Add spot CTA
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
-                  child: OutlinedButton.icon(
-                    onPressed: _goAdd,
-                    icon: const Icon(Icons.add_location_alt_outlined,
-                        size: 17),
-                    label: const Text('Know a spot near HAU? Add it!'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.primary,
-                      side: const BorderSide(
-                          color: AppColors.primary, width: 1.5),
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12)),
-                      textStyle: GoogleFonts.poppins(
-                          fontSize: 13, fontWeight: FontWeight.w500),
-                    ),
-                  ),
-                ),
-              ),
+              SliverToBoxAdapter(child: SizedBox(height: 28)),
             ],
           ],
         ),
@@ -425,15 +549,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 18),
         itemCount: 3,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, __) => const SizedBox(width: 12),
         itemBuilder: (_, __) => Shimmer.fromColors(
           baseColor: AppColors.shimmerBase,
           highlightColor: AppColors.shimmerHighlight,
           child: Container(
-            width: 140,
+            width: 155,
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(16),
             ),
           ),
         ),
@@ -452,10 +576,16 @@ class _ExploreScreenState extends State<ExploreScreen> {
                     color: AppColors.textPrimary),
                 textAlign: TextAlign.center),
             const SizedBox(height: 6),
-            Text('Try different keywords or add the spot yourself!',
+            Text('Try different keywords or add this spot!',
                 style: GoogleFonts.poppins(
                     fontSize: 13, color: AppColors.textSecondary),
                 textAlign: TextAlign.center),
+            const SizedBox(height: 18),
+            ElevatedButton.icon(
+              onPressed: _goAdd,
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('Add a Spot'),
+            ),
           ],
         ),
       );
@@ -487,7 +617,15 @@ class _ExploreScreenState extends State<ExploreScreen> {
       );
 }
 
-// ── Best Destination card (compact horizontal card like in docs) ───────────────
+// ── Quick category pill (for the header chips row) ─────────────────────────────
+class _CategoryPill {
+  final String label;
+  final String? category;
+  final IconData icon;
+  const _CategoryPill(this.label, this.category, this.icon);
+}
+
+// ── Best Destination card — full image card ────────────────────────────────────
 class _BestDestCard extends StatelessWidget {
   final SpotModel spot;
   final VoidCallback onTap;
@@ -498,80 +636,83 @@ class _BestDestCard extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 148,
+        width: 155,
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: AppColors.border),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
+              color: Colors.black.withOpacity(0.06),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
             ),
           ],
         ),
-        padding: const EdgeInsets.all(11),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Center(
-                    child: Text(spot.categoryEmoji,
-                        style: const TextStyle(fontSize: 15)),
-                  ),
+            // Image
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(16)),
+              child: SizedBox(
+                height: 108,
+                width: double.infinity,
+                child: SpotImage(
+                  imagePath: spot.thumbnail,
+                  height: 108,
+                  width: double.infinity,
+                  fallbackEmoji: spot.categoryEmoji,
                 ),
-                const Spacer(),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
+              ),
+            ),
+            // Info
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(children: [
+                    Expanded(
+                      child: Text(spot.name,
+                          style: GoogleFonts.poppins(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                    const SizedBox(width: 4),
                     const Icon(Icons.star, size: 11, color: AppColors.accent),
                     const SizedBox(width: 2),
                     Text(
-                      spot.avgRating.toStringAsFixed(1),
+                      spot.avgRating > 0
+                          ? spot.avgRating.toStringAsFixed(1)
+                          : 'New',
                       style: GoogleFonts.poppins(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           color: AppColors.textPrimary),
                     ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              spot.name,
-              style: GoogleFonts.poppins(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.textPrimary),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            Row(
-              children: [
-                const Icon(Icons.location_on_outlined,
-                    size: 10, color: AppColors.textHint),
-                const SizedBox(width: 2),
-                Expanded(
-                  child: Text(
-                    _shortAddr(spot.address),
-                    style: GoogleFonts.poppins(
-                        fontSize: 10, color: AppColors.textSecondary),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
+                  ]),
+                  const SizedBox(height: 3),
+                  Row(children: [
+                    const Icon(Icons.location_on_outlined,
+                        size: 10, color: AppColors.textHint),
+                    const SizedBox(width: 3),
+                    Expanded(
+                      child: Text(
+                        _shortAddr(spot.address),
+                        style: GoogleFonts.poppins(
+                            fontSize: 10, color: AppColors.textSecondary),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ]),
+                ],
+              ),
             ),
           ],
         ),
@@ -585,6 +726,7 @@ class _BestDestCard extends StatelessWidget {
   }
 }
 
+// ── Shimmer loading card ────────────────────────────────────────────────────────
 class _ShimmerCard extends StatelessWidget {
   const _ShimmerCard();
 
@@ -594,10 +736,10 @@ class _ShimmerCard extends StatelessWidget {
       baseColor: AppColors.shimmerBase,
       highlightColor: AppColors.shimmerHighlight,
       child: Container(
-        height: 195,
+        height: 100,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
         ),
       ),
     );

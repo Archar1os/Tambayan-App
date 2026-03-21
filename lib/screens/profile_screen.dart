@@ -1,8 +1,11 @@
 // lib/screens/profile_screen.dart
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../services/auth_service.dart';
 import '../utils/app_theme.dart';
+import '../widgets/user_avatar.dart';
 import 'auth/sign_in_screen.dart';
 import 'auth/sign_up_screen.dart';
 import 'auth/link_account_screen.dart';
@@ -23,6 +26,77 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (_) {
       return AppColors.primary;
     }
+  }
+
+  Future<void> _pickProfilePhoto() async {
+    final picker = ImagePicker();
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (_) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                  width: 40, height: 4,
+                  decoration: BoxDecoration(
+                      color: AppColors.border,
+                      borderRadius: BorderRadius.circular(2))),
+              const SizedBox(height: 14),
+              Text('Change Profile Photo',
+                  style: GoogleFonts.poppins(
+                      fontSize: 15, fontWeight: FontWeight.w600)),
+              const SizedBox(height: 14),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined,
+                    color: AppColors.primary),
+                title: Text('Choose from Gallery',
+                    style: GoogleFonts.poppins()),
+                onTap: () async {
+                  Navigator.pop(context);
+                  final img = await picker.pickImage(
+                      source: ImageSource.gallery, imageQuality: 85);
+                  if (img != null) {
+                    await _auth.updateProfile(avatarImagePath: img.path);
+                    if (mounted) setState(() {});
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined,
+                    color: AppColors.success),
+                title: Text('Take a Photo', style: GoogleFonts.poppins()),
+                onTap: () async {
+                  Navigator.pop(context);
+                  final img = await picker.pickImage(
+                      source: ImageSource.camera, imageQuality: 85);
+                  if (img != null) {
+                    await _auth.updateProfile(avatarImagePath: img.path);
+                    if (mounted) setState(() {});
+                  }
+                },
+              ),
+              if (_auth.currentUser?.avatarImagePath != null)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline,
+                      color: AppColors.error),
+                  title: Text('Remove Photo',
+                      style: GoogleFonts.poppins(color: AppColors.error)),
+                  onTap: () async {
+                    Navigator.pop(context);
+                    await _auth.updateProfile(clearAvatarImage: true);
+                    if (mounted) setState(() {});
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<void> _signOut() async {

@@ -134,11 +134,18 @@ class AuthService {
     return (success: true, error: null);
   }
 
-  Future<void> updateProfile({String? displayName, String? avatarColor}) async {
+  Future<void> updateProfile({
+    String? displayName,
+    String? avatarColor,
+    String? avatarImagePath,
+    bool clearAvatarImage = false,
+  }) async {
     if (_currentUser == null) return;
     final updated = _currentUser!.copyWith(
       displayName: displayName,
       avatarColor: avatarColor,
+      avatarImagePath: avatarImagePath,
+      clearAvatarImage: clearAvatarImage,
     );
     await _db.updateUser(updated);
     _currentUser = updated;
